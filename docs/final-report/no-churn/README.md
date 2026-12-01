@@ -8,7 +8,7 @@ On 25,000 nodes without churn and with a 6 h search, TopDisc found a median 98.5
 
 - Without churn every provider stays up, so a random walk eventually meets nearly all of them; discv5's recall comes from the 6 h search.
 - Small topics are found in seconds by TopDisc: 90 % in 3.3 s for topics of 10 to 99 nodes, against 2.5 h for discv5.
-- 375 TopDisc searchers (1.5 %) found no provider at all.
+- 375 TopDisc searchers (1.5 %) found no provider at all. 374 of them never joined the network: the process ran the full 6 h, but no peer contacted it, it sent no TOPICQUERY and its search table stayed empty. The other one registered with 45 registrars and was found by 7,075 searchers, but its own search sent no query. All started in the last 5 min of the 15 min start window, spread over all 50 hosts and all topic sizes. The 374 providers nobody found are all among them, and for searchers that found at least one provider they are 95.2 % of the missed searcher–provider pairs (1,313,812 of 1,380,250). Without them TopDisc's median recall is 100.0 % (mean 99.9 %).
 - discv5 hosts ran 520 to 521 nodes each and were CPU-saturated.
 
 ## Scenario and setup
@@ -217,6 +217,8 @@ Plain discv5 nodes publish their service in their node record and register nothi
 | &nbsp;&nbsp;time to 99 %, median | 2.2 s (100 % reach) | 2.9 h (96 % reach) |
 | &nbsp;&nbsp;time to 100 %, median | 2.2 s (100 % reach) | 2.9 h (96 % reach) |
 
+*The 1.5 % of TopDisc searchers without a provider are 375 nodes, 374 of which never joined the network (see Summary). Without them, TopDisc's median share found is 100.0 %.*
+
 ### cp_01_found_over_time
 
 ![cp_01_found_over_time](figures/cp_01_found_over_time.png)
@@ -235,7 +237,7 @@ Plain discv5 nodes publish their service in their node record and register nothi
 | 10–99 | 2,573 | 100.0 % | 100.0 % | 95.7 % | 97.8 % | 98.6 % | 99.7 % | 1.4 % | 0.0 % |
 | under 10 | 49 | 100.0 % | 99.4 % | 100.0 % | 99.0 % | 100.0 % | 99.8 % | 0.0 % | 0.0 % |
 
-*Share of its topic each searcher had found when the search phase ended; under churn, of the providers up at the end. Topic size classes by registrants.*
+*Share of its topic each searcher had found when the search phase ended; under churn, of the providers up at the end. Topic size classes by registrants. TopDisc's "none found" column is the 375 searchers that found nothing (374 never joined the network).*
 
 
 ### cp_08_time_to_fraction
@@ -252,7 +254,7 @@ Plain discv5 nodes publish their service in their node record and register nothi
 
 *New providers found per searcher per minute over the search, by topic size: how fast each protocol is still learning.*
 
-**Reading.** TopDisc finds nearly all it will find within the first 20 to 60 min, then its rate drops to zero; discv5 keeps finding providers for 6 h. Discovery is front-loaded, but providers TopDisc missed are not found later.
+**Reading.** TopDisc finds nearly all it will find within the first 20 to 60 min, then its rate drops to zero; discv5 keeps finding providers for 6 h. Discovery is front-loaded, but providers TopDisc missed are not found later. For searchers that found at least one provider, the missed provider is one of the 375 searchers that found nothing (374 never joined the network) in 95.2 % of missed pairs.
 
 ### Time to the first provider
 
@@ -260,7 +262,7 @@ Plain discv5 nodes publish their service in their node record and register nothi
 
 *Share of all searchers that had found a provider, against time since their search started, on a log time axis. discv5 starts high because 62 % of its searchers already had a provider in their routing table.*
 
-**Reading.** 98.5 % of TopDisc searchers have a provider within about 10 s, median 1.2 s, and the curve is flat after that. discv5 starts higher from routing tables and reaches 100 %; the 1.5 % of TopDisc searchers without a provider never find one.
+**Reading.** 98.5 % of TopDisc searchers have a provider within about 10 s, median 1.2 s, and the curve is flat after that. discv5 starts higher from routing tables and reaches 100 %; the 1.5 % of TopDisc searchers without a provider never find one. 374 of these 375 never joined the network.
 
 
 ### cp_10_search_requests
