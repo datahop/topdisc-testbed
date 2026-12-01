@@ -2,6 +2,18 @@
 
 2026-11-09 · datahop/go-ethereum `topdisc`, fork `v1.17.2-testbed.28` · datahop/topdisc-testbed · companion: [the same workload without churn, Grid'5000](no-churn/)
 
+## TL;DR
+
+- **Recall.** On 25,000 nodes with mainnet churn, TopDisc found a median 99.4 % of each topic's providers against 71.3 % for discv5; 92.9 % of TopDisc searchers found at least 90 % of their providers, against 0.3 %.
+- **Speed.** Half of a topic's providers in 88 s against 36.4 min; 90 % in 19.1 min, which the median discv5 searcher never reached.
+- **Small topics** are found in seconds: 90 % in 8.6 s for topics of 10 to 99 nodes and 5.5 s under 10.
+- **Without churn** (Grid'5000, 6 h search), TopDisc reaches 90 % in 2.7 min against 2.5 h for discv5; its median recall is 98.5 % against 99.5 %, and 100.0 % without the 375 searchers that found nothing (374 never joined the network).
+- **Cost.** About a quarter of the search requests (11,329 TOPICQUERY against 43,741 FINDNODE per searcher), and the median node sends 24 % fewer bytes (25 vs 33 MB); registrars of popular topics serve the replies, so the 95th percentile sends 43 % more (99 vs 69 MB).
+- **Load spread.** The busiest registrar receives 11.4× the median topic-query load, less skewed than the base DHT: on the same registrars, the busiest receives 21.9× the median FINDNODE load.
+- **Fresh results.** A departed node leaves TopDisc results within one ad lifetime (15 min): 59 results from nodes down longer than that, against 202,713 for discv5; counting nodes that had just left, 3.2 % of TopDisc results were dead when handed out, against 2.0 %.
+- **Partial deployment** works from 5 % of nodes (5,000-node runs): at 5 %, TopDisc searchers find a median 100 % of their topic's TopDisc providers, half of them in 4.5 s, and nodes that do not run TopDisc are not hurt.
+- **No provider found.** With churn, 1.9 % of TopDisc searchers found none, against 1.1 % for discv5: a searcher up for seconds needs one query round trip, where discv5 may already have a provider in its table. 88 % of them were up less than 1 min, 8 % were up at least 5 min but never started a lookup or got 0 results (cause unknown, a failure discv5 shows too); of TopDisc searchers up at least 60 min, at most 0.2 % found none.
+
 ## Summary
 
 On 25,000 nodes with churn replayed from the mainnet crawl analysis, TopDisc found a median 99.4 % of each topic's providers; plain discv5 found 71.3 %.
@@ -233,7 +245,7 @@ Plain discv5 nodes publish their service in their node record and register nothi
 | &nbsp;&nbsp;time to 100 %, median | 5.5 s (100 % reach) | not reached by half (19 % reach) |
 
 
-*Two tails are worth reading against the same workload without churn (Grid’5000, see the separate no-churn report). Time to first provider at the 95th percentile is 57.5 min with churn against 4.9 s without: about 5 % of searchers wait most of the search for a first provider while providers leave and rejoin. Searchers that find no provider at all are 1.9 % with churn and 1.5 % without.*
+*Two tails are worth reading against the same workload without churn (Grid’5000, see the separate no-churn report). Time to first provider at the 95th percentile is 57.5 min with churn against 4.9 s without: about 5 % of searchers wait most of the search for a first provider while providers leave and rejoin. Searchers that find no provider at all are 1.9 % with churn and 1.5 % without. With churn they are mostly nodes that were up less than 1 min of the search; without churn, 374 of the 375 never joined the network (see below).*
 
 ### cp_01_found_over_time
 
@@ -254,6 +266,10 @@ Plain discv5 nodes publish their service in their node record and register nothi
 | under 10 | 49 | 100.0 % | 71.4 % | 100.0 % | 27.9 % | 100.0 % | 22.4 % | 0.0 % | 4.1 % |
 
 *Share of its topic each searcher had found when the search phase ended; under churn, of the providers up at the end. Topic size classes by registrants.*
+
+*None found: 476 TopDisc searchers (1.9 %) and 261 discv5 searchers (1.1 %). Of the 476, 421 (88 %) were up less than 1 min of the 90 min search, median session 7.5 s; 416 of them rejoined mid-search and left again within a minute. 16 (3 %) were up 1 to 5 min. 38 (8 %) were up at least 5 min but either never started a lookup or got 0 results; discv5 has 78 such nodes. Most of these failed nodes started in the second half of the start window, on both protocols; the cause is not known. One more node sent 551 queries to 91 nodes and got 10 results, none of them handed out.*
+
+*TopDisc's share is higher because a discv5 searcher up for seconds often already has a provider in its routing table, while a TopDisc searcher needs one query round trip: among searchers up under 1 min, 68 % of TopDisc and 88 % of discv5 found a provider. Of TopDisc searchers up at least 60 min, at most 0.2 % found none in any size class (discv5: up to 0.4 %, and 1 of 44 under 10 nodes).*
 
 
 ### cp_08_time_to_fraction
@@ -278,11 +294,11 @@ Plain discv5 nodes publish their service in their node record and register nothi
 
 *Share of all searchers that had found a provider, against time since their search started, on a log time axis. discv5 starts high because 60 % of its searchers already had a provider in their routing table. Counting any provider found, rather than only providers up at the end, gives the same curves.*
 
-**Reading.** TopDisc gives 83 % of searchers a provider within 10 s (median 2.5 s); discv5 starts at about 71 %. Both runs leave about 15 % waiting over 10 min and about 2 % find none; TopDisc does not shorten that tail.
+**Reading.** TopDisc gives 83 % of searchers a provider within 10 s (median 2.5 s); discv5 starts at about 71 %. Both runs leave about 15 % waiting over 10 min and about 2 % find none; TopDisc does not shorten that tail. Those that find none are mostly searchers up less than 1 min of the search, plus nodes that never started a lookup or got 0 results (8 % of TopDisc's, 30 % of discv5's; see the notes under the share table).
 
 
 
-*The slow climb from 84 % to 98 % between 10 min and the end of the search is churn, for both protocols: searchers whose providers were down, or who left themselves, find their first provider only after rejoins. Without churn (Grid’5000) TopDisc's curve is flat at 98.5 % after 10 s, with nothing found later.*
+*The slow climb from 84 % to 98 % between 10 min and the end of the search is churn, for both protocols: searchers whose providers were down, or who left themselves, find their first provider only after rejoins. Without churn (Grid’5000) TopDisc's curve is flat at 98.5 % after 10 s, with nothing found later; the other 1.5 % are 375 searchers that found nothing, 374 of which never joined the network.*
 
 ### cp_10_search_requests
 
@@ -492,7 +508,7 @@ The same 25,000-node workload ran on Grid'5000 without churn and with a 6 h sear
 - **Without churn** a random walk eventually meets every provider, so discv5's recall ends at 99.5 % after 6 h. The cost is time: half of a topic's providers after 43 min, 90 % after 2.5 h.
 - **With churn** providers leave and rejoin during the search and only those still up count. A 90 min walk does not keep up: discv5 ends at 71.3 %. TopDisc finds providers through registrars that hold fresh ads, so its recall stays at 99.4 %.
 - TopDisc takes longer to reach 90 % with churn: 19.1 min against 2.7 min without.
-- On Grid'5000, 375 TopDisc searchers (1.5 %) found no provider at all.
+- On Grid'5000, 375 TopDisc searchers (1.5 %) found no provider at all. 374 of them never joined the network: no peer contacted them and they sent no TOPICQUERY. The other one registered but found nothing itself. All started in the last 5 min of the start window. The 374 providers nobody found are all among them, and for searchers that found at least one provider they are 95.2 % of the missed searcher–provider pairs (1,313,812 of 1,380,250). Without them TopDisc's median recall is 100.0 % instead of 98.5 %.
 - Grid'5000 runs used fork `v1.17.2-testbed.14` with a 5,000-ad cache; the hosts ran 500 to 521 nodes each, and discv5 hosts were CPU-saturated.
 
 Grid'5000 pair, found over time and time to reach a share of providers:
